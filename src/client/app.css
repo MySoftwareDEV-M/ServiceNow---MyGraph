@@ -278,6 +278,25 @@ select.mg-input[multiple] {
     overflow-wrap: anywhere;
 }
 
+/* URL detail value: short link + copy button */
+.mg-url {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--mg-space-sm);
+}
+
+.mg-url__link {
+    color: var(--mg-primary);
+    text-decoration: underline;
+    border-radius: var(--mg-radius-input);
+}
+
+.mg-url__link:focus-visible {
+    outline: 2px solid var(--mg-focus);
+    outline-offset: 2px;
+}
+
 /* ---------- start / picker view ---------- */
 .mg-start {
     padding: var(--mg-space-lg);

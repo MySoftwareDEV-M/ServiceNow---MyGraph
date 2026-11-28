@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import ActionButton from './ActionButton'
 import type { DetailValue, GraphPayload, Selection } from '../utils/types'
 
@@ -12,6 +12,74 @@ const TABLES = {
     node: 'x_894404_mygraph_node',
     entry: 'x_894404_mygraph_node_entry',
     link: 'x_894404_mygraph_link',
+}
+
+/** Copy text to the clipboard, with a fallback for browsers without the async API. */
+async function copyText(text: string): Promise<boolean> {
+    try {
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text)
+            return true
+        }
+    } catch (clipboardError) {
+        // fall through to the legacy path
+    }
+    try {
+        const area = document.createElement('textarea')
+        area.value = text
+        area.setAttribute('readonly', '')
+        area.style.position = 'fixed'
+        area.style.opacity = '0'
+        document.body.appendChild(area)
+        area.select()
+        const ok = document.execCommand('copy')
+        document.body.removeChild(area)
+        return ok
+    } catch (legacyError) {
+        return false
+    }
+}
+
+/**
+ * URL detail value: a short "Link" that opens the URL in a new tab (full URL
+ * as tooltip) plus a button that copies the URL to the clipboard.
+ */
+function UrlValue({ href, label }: { href: string; label: string }) {
+    const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
+
+    useEffect(() => {
+        if (copyState === 'idle') {
+            return
+        }
+        const timer = window.setTimeout(() => setCopyState('idle'), 2000)
+        return () => window.clearTimeout(timer)
+    }, [copyState])
+
+    const copy = async () => {
+        setCopyState((await copyText(href)) ? 'copied' : 'failed')
+    }
+
+    return (
+        <span className="mg-url">
+            <a
+                className="mg-url__link"
+                href={href}
+                target="_blank"
+                rel="noreferrer noopener"
+                title={href}
+                aria-label={label + ': ' + href + ' (opens in a new tab)'}
+            >
+                Link
+            </a>
+            <ActionButton
+                label={copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Copy failed' : 'Copy URL'}
+                variant="tertiary"
+                size="sm"
+                tooltip={href}
+                onPress={copy}
+            />
+        </span>
+    )
 }
 
 const UNNAMED = {
@@ -58,9 +126,7 @@ export default function DetailsPanel({ selection, data, onClose }: Props) {
                                 <dt>{detail.label}</dt>
                                 <dd>
                                     {detail.href ? (
-                                        <a href={detail.href} target="_blank" rel="noreferrer noopener">
-                                            {detail.value}
-                                        </a>
+                                        <UrlValue href={detail.href} label={detail.label} />
                                     ) : (
                                         detail.value || '—'
                                     )}
