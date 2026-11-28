@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_index">
+    <sys_index action="INSERT_OR_UPDATE">
+        <access_method/>
+        <col_name_string>node,order</col_name_string>
+        <index_col_name>d8ba0d9981f8478686a421b837689735,ee1b9e686c2d48b5b5d0e2586a7b5faa</index_col_name>
+        <logical_table_name>x_894404_mygraph_node_entry</logical_table_name>
+        <sys_class_name>sys_index</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-11-24 15:12:08</sys_created_on>
+        <sys_id>309079a211fc4ea88dda8ab61029484b</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>x_894404_mygraph_node_entry</sys_name>
+        <sys_package display_value="MyGraph" source="x_894404_mygraph">548d8f3c937cd3507f30f889dd03d6e4</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="MyGraph">548d8f3c937cd3507f30f889dd03d6e4</sys_scope>
+        <sys_update_name>sys_index_x_894404_mygraph_node_entry_node_order</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-11-24 15:12:08</sys_updated_on>
+        <table/>
+        <unique_index>false</unique_index>
+    </sys_index>
+</record_update>

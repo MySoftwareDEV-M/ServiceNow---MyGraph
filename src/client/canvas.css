@@ -1,0 +1,172 @@
+/* ---------- scrollable / pannable canvas ---------- */
+.mg-canvas {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: auto;
+    background-color: var(--mg-surface);
+    border: 1px solid var(--mg-border);
+    border-radius: var(--mg-radius);
+    position: relative;
+}
+
+.mg-canvas__surface {
+    position: relative;
+    cursor: grab;
+    background-image: radial-gradient(var(--mg-border) 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+
+.mg-canvas__surface:active {
+    cursor: grabbing;
+}
+
+/* ---------- edges ---------- */
+.mg-edges {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    overflow: visible;
+}
+
+.mg-edge {
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+.mg-edge__hit {
+    stroke: transparent;
+    stroke-width: 14;
+    fill: none;
+}
+
+.mg-edge__line {
+    stroke: var(--mg-edge);
+    stroke-width: 1.75;
+    fill: none;
+}
+
+.mg-edge.is-selected .mg-edge__line,
+.mg-edge:hover .mg-edge__line {
+    stroke: var(--mg-primary);
+    stroke-width: 3;
+}
+
+.mg-edge:focus-visible {
+    outline: 2px solid var(--mg-focus);
+    outline-offset: 2px;
+}
+
+.mg-edge:focus-visible .mg-edge__line {
+    stroke: var(--mg-primary);
+    stroke-width: 3;
+}
+
+.mg-edge__label {
+    fill: var(--mg-text);
+    font-family: var(--mg-font);
+    font-size: 0.75rem;
+    paint-order: stroke;
+    stroke: var(--mg-surface);
+    stroke-width: 4;
+    stroke-linejoin: round;
+}
+
+/* ---------- node boxes ---------- */
+.mg-node {
+    position: absolute;
+    z-index: 2;
+    width: 15rem;
+    border-radius: var(--mg-radius);
+    cursor: grab;
+    touch-action: none;
+}
+
+.mg-node:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--mg-focus);
+}
+
+.mg-node.is-selected {
+    box-shadow: 0 0 0 3px var(--mg-primary);
+}
+
+.mg-node.is-dragging {
+    cursor: grabbing;
+    box-shadow: var(--now-static-drop-shadow--lg);
+}
+
+.mg-node__fill {
+    border: 1px solid var(--mg-border);
+    border-radius: var(--now-static-border-radius--md, 0.25rem);
+    padding: var(--mg-space-md);
+    display: flex;
+    flex-direction: column;
+    gap: var(--mg-space-sm);
+    min-height: 5rem;
+    box-shadow: var(--now-static-drop-shadow--sm);
+}
+
+.mg-node__title {
+    margin: 0;
+    font-size: var(--now-static-font-size--md, 1rem);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.mg-node__entries {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--mg-space-xs);
+}
+
+.mg-node__row {
+    margin: 0;
+    padding: 0;
+}
+
+.mg-node__empty {
+    margin: 0;
+    font-size: 0.75rem;
+    opacity: 0.8;
+}
+
+/* ---------- entry rows ---------- */
+.mg-entry {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--mg-space-sm);
+    width: 100%;
+    font-family: var(--mg-font);
+    font-size: 0.875rem;
+    text-align: left;
+    padding: var(--mg-space-xs) var(--mg-space-sm);
+    margin: 0;
+    border: 1px solid var(--mg-border);
+    border-radius: var(--now-static-border-radius--sm, 0.125rem);
+    cursor: pointer;
+}
+
+.mg-entry:focus-visible {
+    outline: 2px solid var(--mg-focus);
+    outline-offset: 1px;
+}
+
+.mg-entry.is-selected {
+    outline: 2px solid var(--mg-primary);
+    outline-offset: 1px;
+}
+
+.mg-entry__name {
+    overflow-wrap: anywhere;
+}
+
+.mg-entry__meta {
+    font-size: 0.6875rem;
+    opacity: 0.85;
+    white-space: nowrap;
+}

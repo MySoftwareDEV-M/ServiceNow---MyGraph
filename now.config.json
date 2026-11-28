@@ -1,0 +1,10 @@
+{
+    "scope": "x_894404_mygraph",
+    "scopeId": "548d8f3c937cd3507f30f889dd03d6e4",
+    "name": "MyGraph",
+    "licensing": {
+        "enforceLicense": "none"
+    },
+    "description": "Graph modeling application: define Nodes, Node Entries and Links with configurable Types, and visualize them on an interactive Graph canvas with filtering and saved node positions.",
+    "ideCreated": "SNS"
+}

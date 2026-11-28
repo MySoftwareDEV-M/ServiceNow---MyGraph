@@ -1,0 +1,26 @@
+{
+    "name": "mygraph",
+    "version": "1.2",
+    "description": "Graph modeling application: define Nodes, Node Entries and Links with configurable Types, and visualize them on an interactive Graph canvas with filtering and saved node positions.",
+    "license": "UNLICENSED",
+    "imports": {
+        "#now:*": "./@types/servicenow/fluent/*/index.js"
+    },
+    "scripts": {
+        "build": "now-sdk build",
+        "deploy": "now-sdk install",
+        "transform": "now-sdk transform",
+        "types": "now-sdk dependencies"
+    },
+    "devDependencies": {
+        "@servicenow/glide": "27.0.5",
+        "@servicenow/sdk": "^4.14.3",
+        "@types/react": "18.3.12",
+        "@types/react-dom": "^18.3.7"
+    },
+    "dependencies": {
+        "@servicenow/react-components": "^0.1.8",
+        "react": "18.2.0",
+        "react-dom": "18.2.0"
+    }
+}
