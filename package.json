@@ -1,6 +1,6 @@
 {
     "name": "mygraph",
-    "version": "1.2",
+    "version": "1.2.0",
     "description": "Graph modeling application: define Nodes, Node Entries and Links with configurable Types, and visualize them on an interactive Graph canvas with filtering and saved node positions.",
     "license": "UNLICENSED",
     "imports": {
