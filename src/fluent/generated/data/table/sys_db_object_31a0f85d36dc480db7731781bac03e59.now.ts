@@ -3,9 +3,9 @@ import { ListColumn, ReferenceColumn, StringColumn, Table, UrlColumn } from '@se
 export const x_894404_mygraph_node = Table({
     actions: {
         read: true,
-        update: false,
-        delete: false,
-        create: false,
+        update: true,
+        delete: true,
+        create: true,
     },
     allowClientScripts: false,
     allowConfiguration: false,

@@ -3,9 +3,9 @@ import { ChoiceColumn, GenericColumn, StringColumn, Table } from '@servicenow/sd
 export const x_894404_mygraph_entry_type = Table({
     actions: {
         read: true,
-        update: false,
-        delete: false,
-        create: false,
+        update: true,
+        delete: true,
+        create: true,
     },
     allowClientScripts: false,
     allowConfiguration: false,

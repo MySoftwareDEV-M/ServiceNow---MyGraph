@@ -3,9 +3,9 @@ import { ListColumn, ReferenceColumn, StringColumn, Table } from '@servicenow/sd
 export const x_894404_mygraph_link = Table({
     actions: {
         read: true,
-        update: false,
-        delete: false,
-        create: false,
+        update: true,
+        delete: true,
+        create: true,
     },
     allowClientScripts: false,
     allowConfiguration: false,

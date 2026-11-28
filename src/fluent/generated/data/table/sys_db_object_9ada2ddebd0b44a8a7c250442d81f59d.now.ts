@@ -3,9 +3,9 @@ import { IntegerColumn, ListColumn, ReferenceColumn, StringColumn, Table } from 
 export const x_894404_mygraph_node_entry = Table({
     actions: {
         read: true,
-        update: false,
-        delete: false,
-        create: false,
+        update: true,
+        delete: true,
+        create: true,
     },
     allowClientScripts: false,
     allowConfiguration: false,

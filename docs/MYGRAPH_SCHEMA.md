@@ -1,0 +1,117 @@
+# MyGraph – Datenmodell (für Apps, die MyGraph-Tabellen befüllen)
+
+Quelle: App **MyGraph**, Scope `x_894404_mygraph` (Scope-sys_id `548d8f3c937cd3507f30f889dd03d6e4`), Version 1.2.0.
+Definitionen liegen in `src/fluent/generated/data/table/*.now.ts` des MyGraph-Projekts.
+
+## Überblick
+
+```
+node_type ◄──type── node ◄──node── node_entry ──type──► entry_type
+                     ▲ ▲                ▲ ▲
+              source │ │ target  source_entry │ target_entry
+                     │ │                │ │
+                     └─┴──── link ──────┴─┘
+                              │
+                              └─type──► link_type
+
+graph  (Ansicht: Filter, Detailfelder, Knotenpositionen – referenziert Nodes nur per sys_id im JSON)
+```
+
+**Befüllungsreihenfolge:** 1. Typen (`node_type`, `entry_type`, `link_type`) → 2. `node` → 3. `node_entry` → 4. `link` → 5. optional `graph`.
+
+Alle Tabellen haben `display = name`, sind auditiert und haben die Standardfelder (`sys_id`, `sys_created_on`, …).
+
+---
+
+## x_894404_mygraph_node_type — Node Type
+
+| Feld | Typ | Pflicht | Default | Hinweise |
+|---|---|---|---|---|
+| name | String(100) | ja | | **unique** |
+| shape | Choice | | `rectangle` | `rectangle`, `rounded_rectangle`, `ellipse`, `diamond`, `hexagon`, `parallelogram` |
+| background_color | Color (String 40) | | `#e8f0fe` | Hex-Farbe |
+| text_style | Choice | | `bold` | `normal`, `bold`, `italic`, `bold_italic`, `uppercase`, `bold_uppercase` |
+
+## x_894404_mygraph_entry_type — Node Entry Type
+
+| Feld | Typ | Pflicht | Default | Hinweise |
+|---|---|---|---|---|
+| name | String(100) | ja | | **unique** |
+| shape | Choice | | `rectangle` | wie node_type.shape |
+| background_color | Color (String 40) | | `#ffffff` | Hex-Farbe |
+| text_style | Choice | | `normal` | wie node_type.text_style |
+
+## x_894404_mygraph_link_type — Link Type
+
+| Feld | Typ | Pflicht | Default | Hinweise |
+|---|---|---|---|---|
+| name | String(100) | ja | | **unique** |
+| line_style | Choice | | `solid` | `solid`, `dashed`, `dotted`, `dash_dot`, `double` |
+| source_arrow | Choice | | `none` | `none`, `arrow`, `open_arrow`, `circle`, `hollow_circle`, `diamond`, `hollow_diamond`, `bar` |
+| target_arrow | Choice | | `arrow` | wie source_arrow |
+
+## x_894404_mygraph_node — Node
+
+| Feld | Typ | Pflicht | Default | Hinweise |
+|---|---|---|---|---|
+| name | String(160) | | | Anzeigewert |
+| type | Reference → `x_894404_mygraph_node_type` | ja | | cascade: **restrict** (Typ nicht löschbar, solange benutzt) |
+| description | String(1000) | | | |
+| url | URL(1024) | | | |
+| table | URL(1024) | | | Feld heißt `table`, ist aber ein URL-Feld |
+| tags | List → `label` | | | kommaseparierte sys_ids aus Tabelle `label` |
+
+Index: `type`.
+
+## x_894404_mygraph_node_entry — Node Entry (Zeile innerhalb eines Nodes)
+
+| Feld | Typ | Pflicht | Default | Hinweise |
+|---|---|---|---|---|
+| name | String(160) | | | Anzeigewert |
+| node | Reference → `x_894404_mygraph_node` | ja | | cascade: **delete** (Entry wird mit Node gelöscht) |
+| type | Reference → `x_894404_mygraph_entry_type` | ja | | cascade: restrict |
+| order | Integer | | `100` | Sortierung innerhalb des Nodes |
+| description | String(1000) | | | |
+| tags | List → `label` | | | |
+
+Indizes: (`node`, `order`), `type`.
+
+## x_894404_mygraph_link — Link (Kante)
+
+| Feld | Typ | Pflicht | Default | Hinweise |
+|---|---|---|---|---|
+| name | String(160) | | | Anzeigewert |
+| source | Reference → `x_894404_mygraph_node` | ja | | cascade: **delete** |
+| target | Reference → `x_894404_mygraph_node` | ja | | cascade: **delete** |
+| source_entry | Reference → `x_894404_mygraph_node_entry` | | | optional; **muss ein Entry von `source` sein**; cascade: clear |
+| target_entry | Reference → `x_894404_mygraph_node_entry` | | | optional; **muss ein Entry von `target` sein**; cascade: clear |
+| type | Reference → `x_894404_mygraph_link_type` | ja | | cascade: restrict |
+| description | String(1000) | | | |
+| tags | List → `label` | | | |
+
+Die Regel „Entry gehört zum Node" ist nur als Reference-Qualifier (UI) umgesetzt, **nicht serverseitig** – ein Import-Skript muss sie selbst einhalten.
+
+## x_894404_mygraph_graph — Graph (gespeicherte Ansicht)
+
+| Feld | Typ | Pflicht | Hinweise |
+|---|---|---|---|
+| name | String(160) | ja | |
+| filter_nodes | Conditions (auf node) | | encoded query; rein visueller Filter |
+| filter_node_entries | Conditions (auf node_entry) | | encoded query |
+| filter_links | Conditions (auf link) | | encoded query |
+| detail_fields_node | Field List (node) | | kommaseparierte Feldnamen; leer = Standard |
+| detail_fields_entry | Field List (node_entry) | | dito |
+| detail_fields_link | Field List (link) | | dito |
+| node_positions | JSON(65000) | | `[{ "node": "<sys_id>", "x": 0, "y": 0 }]` |
+
+Ein Graph zeigt alle Nodes, die `filter_nodes` erfüllen (kein expliziter Node-Bezug außer den Positionen). Nodes ohne Position werden automatisch angeordnet.
+
+---
+
+## Wichtig für eine zweite App (anderer Scope)
+
+1. **Application Access:** Alle MyGraph-Tabellen erlauben anderen Scopes **Lesen, Erstellen, Ändern und Löschen** (`actions: { read: true, create: true, update: true, delete: true }`, ab MyGraph-Stand nach 1.2.0).
+2. **Cross-Scope-Privilegien:** Die befüllende App braucht `sys_scope_privilege`-Einträge (Tabelle, Operation create/read/write/delete) für die MyGraph-Tabellen.
+3. **ACLs:** Die Tabellen wurden mit `createAccessControls: true` angelegt; der ausführende Benutzer braucht die dazugehörige Rolle (bzw. admin).
+4. **Idempotenz:** Typen über `name` (unique) suchen statt blind anlegen. Für Nodes/Entries/Links gibt es keinen fachlichen Schlüssel – die Import-App sollte eigene Zuordnung (z. B. Quell-ID ↔ sys_id) führen oder über `name` + `type` abgleichen.
+5. **Löschverhalten:** Node löschen → seine Entries und alle Links mit diesem Node als source/target werden mitgelöscht; Entry löschen → `source_entry`/`target_entry` in Links wird geleert. Typen können nicht gelöscht werden, solange sie referenziert sind.
