@@ -11,6 +11,8 @@ interface Props {
     entryTypes: Record<string, StyleType>
     x: number
     y: number
+    /** Current canvas zoom factor, used to convert measured sizes back to canvas units. */
+    zoom: number
     selected: Selection | null
     dragging: boolean
     onSelect: (selection: Selection) => void
@@ -29,6 +31,7 @@ export default function NodeBox({
     entryTypes,
     x,
     y,
+    zoom,
     selected,
     dragging,
     onSelect,
@@ -45,17 +48,20 @@ export default function NodeBox({
         if (!root) {
             return
         }
+        // Bounding rects are in screen pixels, i.e. already scaled by the
+        // canvas zoom. Divide by the zoom to get canvas (unscaled) units.
+        const scale = zoom > 0 ? zoom : 1
         const base = root.getBoundingClientRect()
         const rows: Record<string, { top: number; height: number }> = {}
         Object.keys(rowRefs.current).forEach((entryId) => {
             const row = rowRefs.current[entryId]
             if (row) {
                 const bounds = row.getBoundingClientRect()
-                rows[entryId] = { top: bounds.top - base.top, height: bounds.height }
+                rows[entryId] = { top: (bounds.top - base.top) / scale, height: bounds.height / scale }
             }
         })
-        onGeometry(node.sys_id, { w: base.width, h: base.height, rows: rows })
-    }, [node.sys_id, onGeometry])
+        onGeometry(node.sys_id, { w: base.width / scale, h: base.height / scale, rows: rows })
+    }, [node.sys_id, onGeometry, zoom])
 
     useLayoutEffect(report)
 
@@ -153,9 +159,7 @@ export default function NodeBox({
                             )
                         })}
                     </ul>
-                ) : (
-                    <p className="mg-node__empty">No visible entries</p>
-                )}
+                ) : null}
             </div>
         </div>
     )

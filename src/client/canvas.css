@@ -9,8 +9,45 @@
     position: relative;
 }
 
-.mg-canvas__surface {
+/* Wrapper keeps the zoom toolbar fixed while the canvas scrolls. */
+.mg-canvas-wrap {
+    flex: 1 1 auto;
+    min-width: 0;
     position: relative;
+    display: flex;
+}
+
+.mg-zoom {
+    position: absolute;
+    top: var(--mg-space-sm);
+    right: var(--mg-space-md);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: var(--mg-space-xs);
+    padding: var(--mg-space-xs);
+    background-color: var(--mg-surface);
+    border: 1px solid var(--mg-border);
+    border-radius: var(--mg-radius);
+    box-shadow: var(--now-static-drop-shadow--sm);
+}
+
+.mg-zoom__value {
+    min-width: 3rem;
+    text-align: center;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.mg-canvas__sizer {
+    position: relative;
+}
+
+.mg-canvas__surface {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
     cursor: grab;
     background-image: radial-gradient(var(--mg-border) 1px, transparent 1px);
     background-size: 24px 24px;
