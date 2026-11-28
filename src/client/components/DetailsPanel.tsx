@@ -1,6 +1,6 @@
 import React from 'react'
 import ActionButton from './ActionButton'
-import type { GraphPayload, Selection } from '../utils/types'
+import type { DetailValue, GraphPayload, Selection } from '../utils/types'
 
 interface Props {
     selection: Selection
@@ -14,71 +14,28 @@ const TABLES = {
     link: 'x_894404_mygraph_link',
 }
 
-interface Detail {
-    label: string
-    value: string
+const UNNAMED = {
+    node: '(unnamed node)',
+    entry: '(unnamed entry)',
+    link: '(unnamed link)',
 }
 
-function detailsFor(selection: Selection, data: GraphPayload): { title: string; details: Detail[] } | null {
-    if (selection.kind === 'node') {
-        const node = data.nodes.filter((candidate) => candidate.sys_id === selection.id)[0]
-        if (!node) {
-            return null
-        }
-        const entries = data.entries.filter((entry) => entry.node === node.sys_id)
-        return {
-            title: node.name || '(unnamed node)',
-            details: [
-                { label: 'Type', value: node.type_label },
-                { label: 'Description', value: node.description },
-                { label: 'Tags', value: node.tags_display },
-                { label: 'Entries', value: String(entries.length) },
-            ],
-        }
-    }
-    if (selection.kind === 'entry') {
-        const entry = data.entries.filter((candidate) => candidate.sys_id === selection.id)[0]
-        if (!entry) {
-            return null
-        }
-        const parent = data.nodes.filter((node) => node.sys_id === entry.node)[0]
-        return {
-            title: entry.name || '(unnamed entry)',
-            details: [
-                { label: 'Type', value: entry.type_label },
-                { label: 'Node', value: parent ? parent.name : entry.node },
-                { label: 'Order', value: String(entry.order) },
-                { label: 'Description', value: entry.description },
-                { label: 'Tags', value: entry.tags_display },
-            ],
-        }
-    }
-    const link = data.links.filter((candidate) => candidate.sys_id === selection.id)[0]
-    if (!link) {
+/**
+ * Title and detail rows for the selected record. The rows come from the
+ * server: MyGraphService resolves the fields configured on the graph
+ * (detail_fields_node / _entry / _link, falling back to its defaults) into
+ * one { field, label, value, type, href } row per field, in order.
+ */
+function detailsFor(selection: Selection, data: GraphPayload): { title: string; details: DetailValue[] } | null {
+    const records: { sys_id: string; name: string; details: DetailValue[] }[] =
+        selection.kind === 'node' ? data.nodes : selection.kind === 'entry' ? data.entries : data.links
+    const record = records.filter((candidate) => candidate.sys_id === selection.id)[0]
+    if (!record) {
         return null
     }
-    const name = (id: string) => {
-        const node = data.nodes.filter((candidate) => candidate.sys_id === id)[0]
-        return node ? node.name : id
-    }
-    const entryName = (id: string) => {
-        if (!id) {
-            return '(node border)'
-        }
-        const entry = data.entries.filter((candidate) => candidate.sys_id === id)[0]
-        return entry ? entry.name : id
-    }
     return {
-        title: link.name || '(unnamed link)',
-        details: [
-            { label: 'Type', value: link.type_label },
-            { label: 'Source node', value: name(link.source) },
-            { label: 'Source anchor', value: entryName(link.source_entry) },
-            { label: 'Target node', value: name(link.target) },
-            { label: 'Target anchor', value: entryName(link.target_entry) },
-            { label: 'Description', value: link.description },
-            { label: 'Tags', value: link.tags_display },
-        ],
+        title: record.name || UNNAMED[selection.kind],
+        details: record.details || [],
     }
 }
 
@@ -94,14 +51,26 @@ export default function DetailsPanel({ selection, data, onClose }: Props) {
             </header>
             <p className="mg-details__kind">{selection.kind}</p>
             {resolved ? (
-                <dl className="mg-details__list">
-                    {resolved.details.map((detail) => (
-                        <div key={detail.label} className="mg-details__row">
-                            <dt>{detail.label}</dt>
-                            <dd>{detail.value || '—'}</dd>
-                        </div>
-                    ))}
-                </dl>
+                resolved.details.length ? (
+                    <dl className="mg-details__list">
+                        {resolved.details.map((detail) => (
+                            <div key={detail.field} className="mg-details__row">
+                                <dt>{detail.label}</dt>
+                                <dd>
+                                    {detail.href ? (
+                                        <a href={detail.href} target="_blank" rel="noreferrer noopener">
+                                            {detail.value}
+                                        </a>
+                                    ) : (
+                                        detail.value || '—'
+                                    )}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
+                ) : (
+                    <p className="mg-muted">No detail fields are configured for this record type.</p>
+                )
             ) : (
                 <p className="mg-muted">This record is no longer part of the loaded graph.</p>
             )}
