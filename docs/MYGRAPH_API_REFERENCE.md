@@ -1,7 +1,7 @@
 # MyGraph API – Referenz für Erweiterungen
 
 Schnittstellenbeschreibung für Apps, die MyGraph befüllen („Erweiterungen“).
-API: `x_894404_mygraph.MyGraphAPI`, **Version 1.0**.
+API: `x_894404_mygraph.MyGraphAPI`, **Version 1.1**.
 
 Datenmodell (Felder, Typen, Choice-Werte): [`MYGRAPH_SCHEMA.md`](MYGRAPH_SCHEMA.md).
 Hintergrund und Designentscheidungen der Basis: [`MYGRAPH_EXTENSION_API.md`](MYGRAPH_EXTENSION_API.md) (für Erweiterungen nicht nötig).
@@ -132,21 +132,40 @@ api.upsertLink(source, { from, to, fromEntry, toEntry, type, name, description }
 
 `from`/`to`/`fromEntry`/`toEntry` beschreiben die Kante bei jedem Aufruf vollständig.
 
-### 4.5 Sync-Lauf
+### 4.5 Arbeitsweisen: einzeln, pro Node, voll
+
+Eine Erweiterung kann MyGraph auf drei Arten pflegen und sie kombinieren:
+
+| Arbeitsweise | Aufruf | Was wird gelöscht? |
+|---|---|---|
+| **Einzeln** | `upsert*` ohne Lauf | nichts (gezielt löschen mit `removeBySource`) |
+| **Pro Node** (empfohlen) | `beginSync({ node })` … `finish({ removeStale: true })` | nicht gelieferte Entries dieses Nodes und nicht gelieferte, von ihm **ausgehende** Links |
+| **Voll** | `beginSync()` … `finish({ removeStale: true })` | alle nicht gelieferten Links, Entries und Nodes des Providers |
 
 ```js
-var run = api.beginSync()      // → { id, stamp, finish(options) }
-// … ensure*Type / upsert* …
+var run = api.beginSync({ node: tableGr })   // oder api.beginSync() für einen vollen Sync
+// … upsert* …
 var result = run.finish({ removeStale: true })
 // → { created, updated, unchanged, removed }
 ```
 
-- Ein Lauf ist immer ein **voller Sync**: Die Erweiterung liefert bei jedem Lauf ihren gesamten Umfang.
-- `finish({ removeStale: true })` löscht alle Links, Entries und Nodes des Providers, die in diesem Lauf **nicht** per `upsert*` geliefert wurden. Ohne `removeStale` wird nichts gelöscht.
+**Sync pro Node** (`beginSync({ node })`, ab Version 1.1):
+
+- `node` ist eine Node-Referenz (siehe 3). Als source darf sie einen Node bezeichnen, der erst im Lauf angelegt wird; aufgelöst wird beim `finish`.
+- Der Lauf liefert den Node selbst, alle seine Entries und alle von ihm ausgehenden Links. Andere Nodes (z. B. Ziele von Links) dürfen im Lauf ebenfalls angelegt oder aktualisiert werden.
+- Beim Aufräumen bleiben der Node selbst, eingehende Links und alles außerhalb des Nodes unberührt. Einen Node entfernt man mit `removeBySource`.
+- Typischer Einsatz: „Tabelle X aufnehmen“ bzw. „Tabelle X aktualisieren“, sodass entfernte Felder und Referenzen verschwinden.
+
+**Voller Sync** (`beginSync()`):
+
+- Die Erweiterung liefert bei jedem Lauf ihren gesamten Umfang.
+- **Achtung:** Was ein voller Lauf nicht liefert, wird entfernt, auch einzeln oder pro Node ergänzte Records und auch dann, wenn sich nur die Eingrenzung der Erweiterung geändert hat. Wer einzeln oder pro Node ergänzt, sollte keinen vollen Sync mit `removeStale` verwenden.
+
+**Für beide Läufe:**
+
+- Ohne `removeStale` wird nichts gelöscht.
 - Pro API-Instanz ist höchstens ein Lauf gleichzeitig aktiv; `finish` darf nur einmal aufgerufen werden.
 - Zähler: `created` neu angelegt, `updated` geändert, `unchanged` geliefert, aber unverändert, `removed` beim Aufräumen gelöscht.
-
-**Achtung:** Was ein Lauf nicht liefert, wird entfernt, auch wenn sich nur die Eingrenzung der Erweiterung geändert hat (z. B. „nur Scope X“ statt „Scope X und Y“).
 
 ### 4.6 Abfragen und Löschen
 
@@ -156,7 +175,7 @@ api.findEntry(source)        // → sys_id | null
 api.findLink(source)         // → sys_id | null
 api.removeBySource(source)   // → true, wenn etwas gelöscht wurde
 api.removeAll()              // → Anzahl gelöschter Records
-api.version                  // → '1.0'
+api.version                  // → '1.1'
 ```
 
 - `removeBySource` löscht Link, Entry und Node dieses Providers zu dieser source (je Tabelle höchstens einen).
@@ -191,7 +210,47 @@ Typische Ursachen:
 
 Empfehlung: Den gesamten Lauf in `try/catch` fassen und bei einem Fehler **kein** `finish({ removeStale: true })` aufrufen, sonst würde ein abgebrochener Lauf noch nicht gelieferte Records entfernen.
 
-## 7. Vollständiges Beispiel
+## 7. Beispiele
+
+### 7.1 Eine Tabelle aufnehmen oder aktualisieren (Sync pro Node)
+
+```js
+function syncTable(api, tableName) {
+    var table = new GlideRecord('sys_db_object')
+    if (!table.get('name', tableName)) {
+        return null
+    }
+    var run = api.beginSync({ node: table })
+    try {
+        api.upsertNode(table, { name: tableName, type: 'table' })
+        var fields = new GlideRecord('sys_dictionary')
+        fields.addQuery('name', tableName)
+        fields.addNotNullQuery('element')
+        fields.query()
+        while (fields.next()) {
+            api.upsertEntry(table, fields, { name: fields.getValue('element'), type: 'field' })
+            var refTable = fields.getValue('reference')
+            var target = new GlideRecord('sys_db_object')
+            if (refTable && target.get('name', refTable)) {
+                api.upsertNode(target, { name: refTable, type: 'table' })   // Ziel-Node ohne Felder
+                api.upsertLink(fields, { from: table, to: target, fromEntry: fields, type: 'reference' })
+            }
+        }
+        return run.finish({ removeStale: true })
+    } catch (e) {
+        gs.error('MyGraph sync of ' + tableName + ' aborted, nothing removed: ' + e.message)
+        return null
+    }
+}
+
+var api = new x_894404_mygraph.MyGraphAPI('x_acme_mgtables')
+api.ensureNodeType('table', { label: 'Table' })
+api.ensureEntryType('field', { label: 'Field' })
+api.ensureLinkType('reference', { label: 'Reference', target_arrow: 'arrow' })
+syncTable(api, 'incident')
+```
+
+### 7.2 Voller Sync
 
 ```js
 var api = new x_894404_mygraph.MyGraphAPI('x_acme_mgtables')
@@ -248,6 +307,7 @@ Auf den Typ-Tabellen: `provider`, `key`. Vollständiges Modell: [`MYGRAPH_SCHEMA
 
 ## 9. Kompatibilität
 
-- `api.version` nennt die API-Version (aktuell `'1.0'`).
+- `api.version` nennt die API-Version (aktuell `'1.1'`).
+- 1.1: Sync pro Node (`beginSync({ node })`).
 - Innerhalb der Hauptversion 1 bleiben Methoden, Parameter, Rückgaben und das beschriebene Verhalten **rückwärtskompatibel**. Neue Methoden oder optionale Parameter können hinzukommen.
 - Inkompatible Änderungen gibt es nur mit einer neuen Hauptversion; sie werden in diesem Dokument angekündigt.

@@ -1,6 +1,6 @@
 # MyGraph – Erweiterungskonzept & öffentliche API
 
-Status: **implementiert** (API-Version 1.0), einschließlich der Reduktion auf Leserechte (Abschnitt 5).
+Status: **implementiert** (API-Version 1.1), einschließlich der Reduktion auf Leserechte (Abschnitt 5).
 Code: `src/fluent/extension-api/` (`MyGraphAPI.server.js`, `MyGraphTypeRules.server.js`, Rolle, Business Rules).
 Bezieht sich auf das Datenmodell in [`MYGRAPH_SCHEMA.md`](MYGRAPH_SCHEMA.md).
 Schnittstellenbeschreibung für Erweiterungen: [`MYGRAPH_API_REFERENCE.md`](MYGRAPH_API_REFERENCE.md). Dieses Dokument beschreibt Konzept und Design der Basis.
@@ -109,7 +109,7 @@ api.upsertLink(source, {
 - `upsertEntry` hängt einen Entry bei geändertem Node um.
 - `upsertLink` **prüft serverseitig**, dass `fromEntry` zu `from` und `toEntry` zu `to` gehört (heute nur per Reference-Qualifier in der UI).
 
-### 4.3 Sync-Lauf (immer voller Sync)
+### 4.3 Sync-Lauf (voll oder pro Node)
 
 ```js
 var run = api.beginSync();
@@ -120,7 +120,9 @@ var result = run.finish({ removeStale: true });
 
 - Jedes Upsert im Lauf setzt `sync_run` auf die ID des Laufs (GUID) und `last_synced` auf dessen Startzeit.
 - `finish({ removeStale: true })` löscht alle Records des Providers, die im Lauf nicht berührt wurden, in der Reihenfolge Links, Entries, Nodes.
-- **Nur voller Sync:** Eine Erweiterung liefert bei jedem Lauf ihren gesamten Umfang. Was nicht geliefert wird, wird entfernt, auch wenn sich nur die Eingrenzung der Erweiterung geändert hat.
+- **Voller Sync** (`beginSync()`): Eine Erweiterung liefert bei jedem Lauf ihren gesamten Umfang. Was nicht geliefert wird, wird entfernt, auch wenn sich nur die Eingrenzung der Erweiterung geändert hat.
+- **Sync pro Node** (`beginSync({ node })`, ab 1.1, Entscheidung vom 2026-11-29): Erweiterungen sollen auch einzelne Records bzw. einzelne Nodes ergänzen und aktualisieren können („Expand on demand“). Ein Node-Lauf räumt nur nicht gelieferte Entries dieses Nodes und von ihm ausgehende Links auf; der Node selbst, eingehende Links und alles andere bleiben. Upserts ohne Lauf löschen nie etwas.
+- Ein voller Sync mit `removeStale` entfernt auch einzeln oder pro Node ergänzte Records; Erweiterungen wählen daher eine Arbeitsweise.
 - Große Läufe gehören in einen Hintergrundjob der Erweiterung (Scheduled Job / „Jetzt synchronisieren“).
 
 ### 4.4 Abfragen & Löschen

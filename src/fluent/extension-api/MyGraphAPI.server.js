@@ -17,7 +17,7 @@
 var MyGraphAPI = Class.create()
 
 MyGraphAPI.prototype = {
-    version: '1.0',
+    version: '1.1',
 
     ROLE: 'x_894404_mygraph.integration',
 
@@ -178,24 +178,38 @@ MyGraphAPI.prototype = {
     },
 
     /* ------------------------------------------------------------------ *
-     * Sync run (always a full sync)
+     * Sync runs: full sync, or sync of one node
      * ------------------------------------------------------------------ */
 
     /**
      * Starts a sync run. Every upsert until finish() marks its record with
      * the ID of the run (sync_run) and its start time (last_synced).
-     * finish({ removeStale: true }) then removes all records of this provider
-     * that carry a different run ID, i.e. that the run did not touch.
      * The run ID — not the time — decides, so two runs within the same
      * second are told apart correctly.
+     *
+     * beginSync()            full sync: finish({ removeStale: true }) removes
+     *                        every link, entry and node of this provider the
+     *                        run did not touch.
+     * beginSync({ node })    node sync: finish({ removeStale: true }) only
+     *                        removes untouched entries of that node and
+     *                        untouched links going out from it. The node
+     *                        itself and everything else stay. node is a node
+     *                        reference; a source may name a node that the run
+     *                        creates — it is resolved at finish().
      */
-    beginSync: function () {
+    beginSync: function (options) {
         if (this._run) {
             this._fail('beginSync: a sync run is already active for this instance')
+        }
+        var input = this._object(options, 'beginSync')
+        var scope = null
+        if (this._has(input.node)) {
+            scope = this._nodeScope(input.node, 'beginSync (node)')
         }
         var run = {
             id: gs.generateGUID(),
             stamp: new GlideDateTime().getValue(),
+            scope: scope,
             created: 0,
             updated: 0,
             unchanged: 0,
@@ -225,14 +239,39 @@ MyGraphAPI.prototype = {
             var stale = function (gr) {
                 return gr.getValue('sync_run') != run.id
             }
-            // Links first, then entries, then nodes: cascades only reach records
-            // that are not owned by this provider (manual additions).
-            removed += this._removeWhere(this.LINK, stale)
-            removed += this._removeWhere(this.ENTRY, stale)
-            removed += this._removeWhere(this.NODE, stale)
+            if (run.scope) {
+                // Node sync: only the node's own entries and outgoing links.
+                var nodeId = run.scope.id || this._find(this.NODE, run.scope.source)
+                if (nodeId) {
+                    removed += this._removeWhere(this.LINK, stale, { source: nodeId })
+                    removed += this._removeWhere(this.ENTRY, stale, { node: nodeId })
+                }
+            } else {
+                // Full sync. Links first, then entries, then nodes: cascades
+                // only reach records not owned by this provider (manual additions).
+                removed += this._removeWhere(this.LINK, stale)
+                removed += this._removeWhere(this.ENTRY, stale)
+                removed += this._removeWhere(this.NODE, stale)
+            }
             this._ids = {}
         }
         return { created: run.created, updated: run.updated, unchanged: run.unchanged, removed: removed }
+    },
+
+    /**
+     * Scope of a node sync: { id } for an existing node (sys_id or MyGraph
+     * GlideRecord), or { source } for a node of this provider that may only
+     * be created during the run.
+     */
+    _nodeScope: function (ref, what) {
+        var isRecord = ref && typeof ref == 'object' && typeof ref.getUniqueValue == 'function'
+        if (isRecord && String(ref.getTableName()) != this.NODE) {
+            return { source: this._source(ref, what) }
+        }
+        if (!isRecord && ref && typeof ref == 'object' && this._has(ref.table)) {
+            return { source: this._source(ref, what) }
+        }
+        return { id: this._recordId(this.NODE, ref, what) }
     },
 
     /* ------------------------------------------------------------------ *
@@ -514,10 +553,16 @@ MyGraphAPI.prototype = {
         return { table: table, id: id }
     },
 
-    _removeWhere: function (table, predicate) {
+    /** Deletes records of this provider matching the optional field filter and the predicate. */
+    _removeWhere: function (table, predicate, filter) {
         var ids = []
         var gr = new GlideRecord(table)
         gr.addQuery('provider', this.provider)
+        for (var field in filter || {}) {
+            if (filter.hasOwnProperty(field)) {
+                gr.addQuery(field, filter[field])
+            }
+        }
         gr.query()
         while (gr.next()) {
             if (predicate(gr)) {
