@@ -157,7 +157,8 @@ select.mg-input[multiple] {
 }
 
 .mg-record-link {
-    display: inline-block;
+    display: block;
+    width: fit-content;
     margin-top: var(--mg-space-md);
     color: var(--mg-primary);
     text-decoration: underline;

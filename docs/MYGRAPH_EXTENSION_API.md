@@ -1,6 +1,7 @@
 # MyGraph – Erweiterungskonzept & öffentliche API
 
-Status: **Konzept** (abgestimmt am 2026-11-29, noch nicht implementiert).
+Status: **implementiert** (API-Version 1.0), außer der Reduktion auf Leserechte (Abschnitt 5, folgt nach Umstellung bestehender Importe).
+Code: `src/fluent/extension-api/` (`MyGraphAPI.server.js`, `MyGraphTypeRules.server.js`, Rolle, Business Rules).
 Bezieht sich auf das Datenmodell in [`MYGRAPH_SCHEMA.md`](MYGRAPH_SCHEMA.md).
 
 ## 1. Zielbild
@@ -29,7 +30,7 @@ Neu auf `x_894404_mygraph_node`, `x_894404_mygraph_node_entry`, `x_894404_mygrap
 | `source_id` | String(32) | sys_id des Originals |
 | `last_synced` | Date/Time | Zeitpunkt des letzten Sync-Laufs, der den Record berührt hat |
 
-Index (fachlicher Schlüssel): `provider` + `source_table` + `source_id`, pro Provider höchstens ein Record je Original.
+Fachlicher Schlüssel: `provider` + `source_table` + `source_id`, pro Provider höchstens ein Record je Original. Der Datenbank-Index darauf ist **nicht unique** (manuelle Records haben leere Werte); die Eindeutigkeit stellt `MyGraphAPI` sicher. Die Felder sind im Formular schreibgeschützt.
 
 **Verwendung:**
 
@@ -58,10 +59,10 @@ Neu auf `x_894404_mygraph_node_type`, `x_894404_mygraph_entry_type`, `x_894404_m
 | `provider` | String(100) | Erzeugende Erweiterung; leer = manuell |
 | `key` | String(100) | Technischer Schlüssel innerhalb des Providers |
 
-- **Unique-Index** wechselt von `name` auf `provider` + `key`. `name` ist nur noch Anzeige; zwei Erweiterungen dürfen beide einen Typ „Table“ haben.
-- **Manuelle Typen:** `key` wird automatisch aus `name` befüllt.
-- **Migration:** bestehende Typen erhalten `provider` = leer, `key` = bisheriger `name` (konfliktfrei, da `name` bisher unique ist).
-- **UI:** Typ-Auswahl und Filter weisen den Provider mit aus, damit gleichnamige Typen unterscheidbar sind.
+- **Eindeutig** ist `provider` + `key` (Business Rule „MyGraph: type key“ auf allen drei Typ-Tabellen, Script Include `MyGraphTypeRules`). `name` ist nicht mehr unique, nur noch Anzeige; zwei Erweiterungen dürfen beide einen Typ „Table“ haben. Der Datenbank-Index auf `provider` + `key` ist nicht unique.
+- **Manuelle Typen** (`provider` leer): `key` wird bei jedem Speichern aus `name` gesetzt. Damit bleiben Namen manueller Typen wie bisher eindeutig.
+- **Migration:** bestehende Typen haben `provider` = leer und bekommen `key` = `name` beim nächsten Speichern. Bis dahin vergleicht die Business Rule Typen ohne `key` über ihren Namen.
+- **UI:** Die Typ-Auswahl in den Filtern zeigt bei Provider-Typen den Provider in Klammern, damit gleichnamige Typen unterscheidbar sind.
 
 ## 4. Öffentliche API: `x_894404_mygraph.MyGraphAPI`
 
@@ -99,7 +100,10 @@ api.upsertLink(source, {
 })                                                                   // → sys_id
 ```
 
-- Aktualisiert **nur die übergebenen Felder**. `tags` gehören dem Nutzer und werden von der API nicht verändert.
+- Aktualisiert **nur die übergebenen Felder** (`null`/`undefined` = unverändert). `tags` gehören dem Nutzer und werden von der API nicht verändert.
+- Texte werden auf die Feldlänge gekürzt (`name` 160, `description` 1000, Typ-`label` 100).
+- `node`, `from`, `to`, `fromEntry`, `toEntry` akzeptieren eine sys_id (auch manueller Records), einen GlideRecord der MyGraph-Tabelle oder eine `source` (bzw. den Original-GlideRecord) eines Records desselben Providers.
+- Bei `upsertLink` beschreiben `from`/`to`/`fromEntry`/`toEntry` die Kante immer vollständig: Fehlt `fromEntry`/`toEntry`, endet der Link am Node-Rand. `from` und `to` sind Pflicht.
 - `upsertEntry` hängt einen Entry bei geändertem Node um.
 - `upsertLink` **prüft serverseitig**, dass `fromEntry` zu `from` und `toEntry` zu `to` gehört (heute nur per Reference-Qualifier in der UI).
 
@@ -109,7 +113,7 @@ api.upsertLink(source, {
 var run = api.beginSync();
 // … upsert* …
 var result = run.finish({ removeStale: true });
-// → { created: 12, updated: 340, removed: 3 }
+// → { created: 12, updated: 40, unchanged: 300, removed: 3 }
 ```
 
 - Jedes Upsert im Lauf setzt `last_synced` auf den Startzeitpunkt des Laufs.
@@ -123,8 +127,8 @@ var result = run.finish({ removeStale: true });
 api.findNode(source)         // → sys_id | null
 api.findEntry(source)        // → sys_id | null
 api.findLink(source)         // → sys_id | null
-api.removeBySource(source)   // → boolean
-api.removeAll()              // → Anzahl; alles dieses Providers (z. B. bei Deinstallation)
+api.removeBySource(source)   // → boolean; entfernt Link, Entry und Node dieses Providers zu dieser Quelle
+api.removeAll()              // → Anzahl; alle Links, Entries, Nodes dieses Providers und seine nicht mehr benutzten Typen
 ```
 
 ### 4.5 Allgemeines Verhalten
@@ -144,7 +148,7 @@ Schreibzugriffe aus anderen Scopes laufen ausschließlich über `MyGraphAPI`. Di
 - **Folge:** Die Regeln der API (Provider-Isolation, Entry gehört zum Node, Typ-Eindeutigkeit) können nicht per direktem GlideRecord umgangen werden, auch nicht aus dem Global-Scope (Hintergrundskripte, Fix Scripts).
 - **Lesen bleibt erlaubt**, damit Erweiterungen eigene Auswertungen, Reports oder Oberflächen auf MyGraph-Daten bauen können.
 - **API-Aufruf:** `MyGraphAPI` ist „Accessible from: All application scopes“. Je nach Runtime-Access-Tracking der Instanz benötigt die Erweiterung ein Cross-Scope-Privileg zum Ausführen des Script Includes.
-- **Rollenprüfung in der API:** GlideRecord im Script Include wertet keine Tabellen-ACLs aus. Die API prüft deshalb selbst, ob der ausführende Benutzer eine berechtigte Rolle hat (z. B. eine MyGraph-Integrations-/Admin-Rolle), und wirft sonst eine Exception.
+- **Rollenprüfung in der API:** GlideRecord im Script Include wertet keine Tabellen-ACLs aus. Der Konstruktor prüft deshalb `gs.hasRole('x_894404_mygraph.integration')` und wirft sonst eine Exception. Admins bestehen die Prüfung immer.
 - **Unverändert:** Benutzer-ACLs (UI) und Web-Service-Zugriff (`allowWebServiceAccess`) werden separat geregelt.
 - **Umstellungsreihenfolge:** Schreibrechte erst entfernen, wenn die API verfügbar ist und bestehende Importe darauf umgestellt sind. Dabei wird der Abschnitt „Wichtig für eine zweite App“ in `MYGRAPH_SCHEMA.md` angepasst.
 
@@ -182,4 +186,3 @@ run.finish({ removeStale: true });
 
 - `source_key` für mehrere Links je Quell-Record: erst bei Bedarf.
 - Erweiterungsspezifische Aktionen im Canvas (über „Original öffnen“ hinaus): später.
-- Name und Zuschnitt der Rolle für die API-Rollenprüfung.

@@ -1,4 +1,4 @@
-import { ListColumn, ReferenceColumn, StringColumn, Table } from '@servicenow/sdk/core'
+import { DateTimeColumn, ListColumn, ReferenceColumn, StringColumn, Table, TableNameColumn } from '@servicenow/sdk/core'
 
 export const x_894404_mygraph_link = Table({
     actions: {
@@ -18,6 +18,11 @@ export const x_894404_mygraph_link = Table({
     audit: true,
     display: 'name',
     index: [
+        {
+            name: 'index_origin',
+            unique: false,
+            element: ['provider', 'source_table', 'source_id'],
+        },
         {
             name: 'index',
             unique: false,
@@ -121,6 +126,28 @@ export const x_894404_mygraph_link = Table({
             },
             maxLength: 1024,
             referenceTable: 'label',
+        }),
+        provider: StringColumn({
+            label: 'Provider',
+            hint: 'Extension app that created this record (MyGraphAPI). Empty = created manually.',
+            maxLength: 100,
+            readOnly: true,
+        }),
+        source_table: TableNameColumn({
+            label: 'Source table',
+            hint: 'Table of the original record this record represents.',
+            readOnly: true,
+        }),
+        source_id: StringColumn({
+            label: 'Source ID',
+            hint: 'sys_id of the original record this record represents.',
+            maxLength: 32,
+            readOnly: true,
+        }),
+        last_synced: DateTimeColumn({
+            label: 'Last synced',
+            hint: 'Start of the last MyGraphAPI sync run that touched this record.',
+            readOnly: true,
         }),
     },
     createAccessControls: true,

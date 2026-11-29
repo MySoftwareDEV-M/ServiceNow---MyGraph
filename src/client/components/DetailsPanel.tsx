@@ -94,8 +94,11 @@ const UNNAMED = {
  * (detail_fields_node / _entry / _link, falling back to its defaults) into
  * one { field, label, value, type, href } row per field, in order.
  */
-function detailsFor(selection: Selection, data: GraphPayload): { title: string; details: DetailValue[] } | null {
-    const records: { sys_id: string; name: string; details: DetailValue[] }[] =
+function detailsFor(
+    selection: Selection,
+    data: GraphPayload,
+): { title: string; details: DetailValue[]; originHref: string } | null {
+    const records: { sys_id: string; name: string; details: DetailValue[]; source_table: string; source_id: string }[] =
         selection.kind === 'node' ? data.nodes : selection.kind === 'entry' ? data.entries : data.links
     const record = records.filter((candidate) => candidate.sys_id === selection.id)[0]
     if (!record) {
@@ -104,7 +107,16 @@ function detailsFor(selection: Selection, data: GraphPayload): { title: string; 
     return {
         title: record.name || UNNAMED[selection.kind],
         details: record.details || [],
+        originHref: originHref(record.source_table, record.source_id),
     }
+}
+
+/** Form link of the original record an extension app created this record from, '' when there is none. */
+function originHref(table: string, id: string): string {
+    if (!table || !id || !/^[a-z0-9_]+$/.test(table) || !/^[A-Za-z0-9_]+$/.test(id)) {
+        return ''
+    }
+    return '/' + table + '.do?sys_id=' + encodeURIComponent(id)
 }
 
 export default function DetailsPanel({ selection, data, onClose }: Props) {
@@ -148,6 +160,11 @@ export default function DetailsPanel({ selection, data, onClose }: Props) {
             >
                 Open the platform record form
             </a>
+            {resolved && resolved.originHref ? (
+                <a className="mg-record-link" href={resolved.originHref} target="_blank" rel="noreferrer noopener">
+                    Open the original record
+                </a>
+            ) : null}
         </aside>
     )
 }

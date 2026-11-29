@@ -60,5 +60,33 @@ Form({
                 },
             ],
         },
+        {
+            caption: 'Origin',
+            content: [
+                {
+                    layout: 'two-column',
+                    leftElements: [
+                        {
+                            field: 'provider',
+                            type: 'table_field',
+                        },
+                        {
+                            field: 'last_synced',
+                            type: 'table_field',
+                        },
+                    ],
+                    rightElements: [
+                        {
+                            field: 'source_table',
+                            type: 'table_field',
+                        },
+                        {
+                            field: 'source_id',
+                            type: 'table_field',
+                        },
+                    ],
+                },
+            ],
+        },
     ],
 })

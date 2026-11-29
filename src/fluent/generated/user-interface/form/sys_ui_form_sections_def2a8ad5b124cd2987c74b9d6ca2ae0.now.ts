@@ -30,6 +30,21 @@ Form({
                         },
                     ],
                 },
+                {
+                    layout: 'two-column',
+                    leftElements: [
+                        {
+                            field: 'key',
+                            type: 'table_field',
+                        },
+                    ],
+                    rightElements: [
+                        {
+                            field: 'provider',
+                            type: 'table_field',
+                        },
+                    ],
+                },
             ],
         },
     ],

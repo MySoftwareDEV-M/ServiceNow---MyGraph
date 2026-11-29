@@ -36,6 +36,7 @@ MyGraphService.prototype = {
 
     initialize: function () {
         this.FILTERABLE = [this.NODE, this.ENTRY, this.LINK]
+        this.TYPE_TABLE_NAMES = [this.NODE_TYPE, this.ENTRY_TYPE, this.LINK_TYPE]
         // table.element -> { label, type, reference } | null
         this._metaCache = {}
         // Tables a reference/tag picker is allowed to search.
@@ -250,6 +251,8 @@ MyGraphService.prototype = {
                 type_label: gr.getDisplayValue('type') || '',
                 tags: gr.getValue('tags') || '',
                 tags_display: gr.getDisplayValue('tags') || '',
+                source_table: gr.getValue('source_table') || '',
+                source_id: gr.getValue('source_id') || '',
                 details: this._detailValues(gr, detailFields),
             })
         }
@@ -274,6 +277,8 @@ MyGraphService.prototype = {
                 type_label: gr.getDisplayValue('type') || '',
                 tags: gr.getValue('tags') || '',
                 tags_display: gr.getDisplayValue('tags') || '',
+                source_table: gr.getValue('source_table') || '',
+                source_id: gr.getValue('source_id') || '',
                 details: this._detailValues(gr, detailFields),
             })
         }
@@ -299,6 +304,8 @@ MyGraphService.prototype = {
                 target_entry: gr.getValue('target_entry') || '',
                 tags: gr.getValue('tags') || '',
                 tags_display: gr.getDisplayValue('tags') || '',
+                source_table: gr.getValue('source_table') || '',
+                source_id: gr.getValue('source_id') || '',
                 details: this._detailValues(gr, detailFields),
             })
         }
@@ -537,11 +544,14 @@ MyGraphService.prototype = {
         gr.orderBy(display)
         gr.setLimit(max)
         gr.query()
+        var isType = this.TYPE_TABLE_NAMES.indexOf(target) !== -1
         while (gr.next()) {
-            records.push({
-                sys_id: gr.getUniqueValue(),
-                display: gr.getDisplayValue() || gr.getValue(display) || gr.getUniqueValue(),
-            })
+            var label = gr.getDisplayValue() || gr.getValue(display) || gr.getUniqueValue()
+            // Types of different providers may share a name — show the provider.
+            if (isType && gr.getValue('provider')) {
+                label += ' (' + gr.getValue('provider') + ')'
+            }
+            records.push({ sys_id: gr.getUniqueValue(), display: label })
         }
         return { table: target, records: records }
     },

@@ -27,28 +27,34 @@ Alle Tabellen haben `display = name`, sind auditiert und haben die Standardfelde
 
 | Feld | Typ | Pflicht | Default | Hinweise |
 |---|---|---|---|---|
-| name | String(100) | ja | | **unique** |
+| name | String(100) | ja | | Anzeigename (nicht mehr unique, siehe key) |
 | shape | Choice | | `rectangle` | `rectangle`, `rounded_rectangle`, `ellipse`, `diamond`, `hexagon`, `parallelogram` |
 | background_color | Color (String 40) | | `#e8f0fe` | Hex-Farbe |
 | text_style | Choice | | `bold` | `normal`, `bold`, `italic`, `bold_italic`, `uppercase`, `bold_uppercase` |
+| provider | String(100) | | | Erweiterung, die den Typ über `MyGraphAPI` angelegt hat; leer = manuell |
+| key | String(100) | | | technischer Schlüssel; **unique je provider** (Business Rule). Manuelle Typen: = name |
 
 ## x_894404_mygraph_entry_type — Node Entry Type
 
 | Feld | Typ | Pflicht | Default | Hinweise |
 |---|---|---|---|---|
-| name | String(100) | ja | | **unique** |
+| name | String(100) | ja | | Anzeigename (nicht mehr unique, siehe key) |
 | shape | Choice | | `rectangle` | wie node_type.shape |
 | background_color | Color (String 40) | | `#ffffff` | Hex-Farbe |
 | text_style | Choice | | `normal` | wie node_type.text_style |
+| provider | String(100) | | | Erweiterung, die den Typ über `MyGraphAPI` angelegt hat; leer = manuell |
+| key | String(100) | | | technischer Schlüssel; **unique je provider** (Business Rule). Manuelle Typen: = name |
 
 ## x_894404_mygraph_link_type — Link Type
 
 | Feld | Typ | Pflicht | Default | Hinweise |
 |---|---|---|---|---|
-| name | String(100) | ja | | **unique** |
+| name | String(100) | ja | | Anzeigename (nicht mehr unique, siehe key) |
 | line_style | Choice | | `solid` | `solid`, `dashed`, `dotted`, `dash_dot`, `double` |
 | source_arrow | Choice | | `none` | `none`, `arrow`, `open_arrow`, `circle`, `hollow_circle`, `diamond`, `hollow_diamond`, `bar` |
 | target_arrow | Choice | | `arrow` | wie source_arrow |
+| provider | String(100) | | | Erweiterung, die den Typ über `MyGraphAPI` angelegt hat; leer = manuell |
+| key | String(100) | | | technischer Schlüssel; **unique je provider** (Business Rule). Manuelle Typen: = name |
 
 ## x_894404_mygraph_node — Node
 
@@ -58,8 +64,12 @@ Alle Tabellen haben `display = name`, sind auditiert und haben die Standardfelde
 | type | Reference → `x_894404_mygraph_node_type` | ja | | cascade: **restrict** (Typ nicht löschbar, solange benutzt) |
 | description | String(1000) | | | |
 | tags | List → `label` | | | kommaseparierte sys_ids aus Tabelle `label` |
+| provider | String(100) | | | Erweiterung, die den Record über `MyGraphAPI` angelegt hat; leer = manuell. Schreibgeschützt im Formular |
+| source_table | Table Name | | | Tabelle des Originals (über `MyGraphAPI`) |
+| source_id | String(32) | | | sys_id des Originals (über `MyGraphAPI`) |
+| last_synced | Date/Time | | | Start des letzten Sync-Laufs, der den Record berührt hat |
 
-Index: `type`.
+Indizes: `type`, (`provider`, `source_table`, `source_id`).
 
 ## x_894404_mygraph_node_entry — Node Entry (Zeile innerhalb eines Nodes)
 
@@ -71,8 +81,12 @@ Index: `type`.
 | order | Integer | | `100` | Sortierung innerhalb des Nodes |
 | description | String(1000) | | | |
 | tags | List → `label` | | | |
+| provider | String(100) | | | Erweiterung, die den Record über `MyGraphAPI` angelegt hat; leer = manuell. Schreibgeschützt im Formular |
+| source_table | Table Name | | | Tabelle des Originals (über `MyGraphAPI`) |
+| source_id | String(32) | | | sys_id des Originals (über `MyGraphAPI`) |
+| last_synced | Date/Time | | | Start des letzten Sync-Laufs, der den Record berührt hat |
 
-Indizes: (`node`, `order`), `type`.
+Indizes: (`node`, `order`), `type`, (`provider`, `source_table`, `source_id`).
 
 ## x_894404_mygraph_link — Link (Kante)
 
@@ -86,6 +100,10 @@ Indizes: (`node`, `order`), `type`.
 | type | Reference → `x_894404_mygraph_link_type` | ja | | cascade: restrict |
 | description | String(1000) | | | |
 | tags | List → `label` | | | |
+| provider | String(100) | | | Erweiterung, die den Record über `MyGraphAPI` angelegt hat; leer = manuell. Schreibgeschützt im Formular |
+| source_table | Table Name | | | Tabelle des Originals (über `MyGraphAPI`) |
+| source_id | String(32) | | | sys_id des Originals (über `MyGraphAPI`) |
+| last_synced | Date/Time | | | Start des letzten Sync-Laufs, der den Record berührt hat |
 
 Die Regel „Entry gehört zum Node" ist nur als Reference-Qualifier (UI) umgesetzt, **nicht serverseitig** – ein Import-Skript muss sie selbst einhalten.
 
@@ -108,8 +126,10 @@ Ein Graph zeigt alle Nodes, die `filter_nodes` erfüllen (kein expliziter Node-B
 
 ## Wichtig für eine zweite App (anderer Scope)
 
+**Empfohlen:** Befüllen über die öffentliche API `x_894404_mygraph.MyGraphAPI` (Rolle `x_894404_mygraph.integration`), siehe [`MYGRAPH_EXTENSION_API.md`](MYGRAPH_EXTENSION_API.md). Sie übernimmt Idempotenz, Herkunft, Aufräumen und die Prüfung „Entry gehört zum Node“. Die folgenden Punkte gelten für direkten Tabellenzugriff, der später auf Lesen beschränkt wird.
+
 1. **Application Access:** Alle MyGraph-Tabellen erlauben anderen Scopes **Lesen, Erstellen, Ändern und Löschen** (`actions: { read: true, create: true, update: true, delete: true }`, ab MyGraph-Stand nach 1.2.0).
 2. **Cross-Scope-Privilegien:** Die befüllende App braucht `sys_scope_privilege`-Einträge (Tabelle, Operation create/read/write/delete) für die MyGraph-Tabellen.
 3. **ACLs:** Die Tabellen wurden mit `createAccessControls: true` angelegt; der ausführende Benutzer braucht die dazugehörige Rolle (bzw. admin).
-4. **Idempotenz:** Typen über `name` (unique) suchen statt blind anlegen. Für Nodes/Entries/Links gibt es keinen fachlichen Schlüssel – die Import-App sollte eigene Zuordnung (z. B. Quell-ID ↔ sys_id) führen oder über `name` + `type` abgleichen.
+4. **Idempotenz:** Typen über `provider` + `key` suchen statt blind anlegen (manuelle Typen: `provider` leer, `key` = `name`). Nodes/Entries/Links haben den fachlichen Schlüssel `provider` + `source_table` + `source_id`.
 5. **Löschverhalten:** Node löschen → seine Entries und alle Links mit diesem Node als source/target werden mitgelöscht; Entry löschen → `source_entry`/`target_entry` in Links wird geleert. Typen können nicht gelöscht werden, solange sie referenziert sind.

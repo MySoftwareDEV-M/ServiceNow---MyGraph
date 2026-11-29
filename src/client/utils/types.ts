@@ -96,6 +96,10 @@ interface BaseRecord {
     type_label: string
     tags: string
     tags_display: string
+    /** Table of the original record (set by MyGraphAPI), '' for manual records */
+    source_table: string
+    /** sys_id of the original record (set by MyGraphAPI), '' for manual records */
+    source_id: string
     details: DetailValue[]
 }
 

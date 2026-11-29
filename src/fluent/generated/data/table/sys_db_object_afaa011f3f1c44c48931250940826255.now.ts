@@ -20,8 +20,8 @@ export const x_894404_mygraph_entry_type = Table({
     index: [
         {
             name: 'index',
-            unique: true,
-            element: 'name',
+            unique: false,
+            element: ['provider', 'key'],
         },
     ],
     label: 'Node Entry Type',
@@ -30,7 +30,6 @@ export const x_894404_mygraph_entry_type = Table({
         name: StringColumn({
             mandatory: true,
             maxLength: 100,
-            unique: true,
         }),
         text_style: ChoiceColumn({
             attributes: {
@@ -107,6 +106,17 @@ export const x_894404_mygraph_entry_type = Table({
             },
             dropdown: 'dropdown_without_none',
             maxLength: 40,
+        }),
+        provider: StringColumn({
+            label: 'Provider',
+            hint: 'Extension app that created this type (MyGraphAPI). Empty = created manually.',
+            maxLength: 100,
+            readOnly: true,
+        }),
+        key: StringColumn({
+            label: 'Key',
+            hint: 'Technical key, unique per provider. Manual types use their name.',
+            maxLength: 100,
         }),
     },
     createAccessControls: true,
