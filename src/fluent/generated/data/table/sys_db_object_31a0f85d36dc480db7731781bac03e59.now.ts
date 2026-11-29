@@ -1,4 +1,4 @@
-import { ListColumn, ReferenceColumn, StringColumn, Table, UrlColumn } from '@servicenow/sdk/core'
+import { ListColumn, ReferenceColumn, StringColumn, Table } from '@servicenow/sdk/core'
 
 export const x_894404_mygraph_node = Table({
     actions: {
@@ -41,12 +41,6 @@ export const x_894404_mygraph_node = Table({
         }),
         description: StringColumn({
             maxLength: 1000,
-        }),
-        url: UrlColumn({
-            maxLength: 1024,
-        }),
-        table: UrlColumn({
-            maxLength: 1024,
         }),
         type: ReferenceColumn({
             attributes: {

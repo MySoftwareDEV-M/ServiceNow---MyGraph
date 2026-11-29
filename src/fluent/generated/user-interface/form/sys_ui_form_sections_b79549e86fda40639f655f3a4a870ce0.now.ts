@@ -33,10 +33,6 @@ Form({
                             field: 'description',
                             type: 'table_field',
                         },
-                        {
-                            field: 'url',
-                            type: 'table_field',
-                        },
                     ],
                 },
             ],

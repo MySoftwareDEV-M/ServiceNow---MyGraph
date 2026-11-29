@@ -57,8 +57,6 @@ Alle Tabellen haben `display = name`, sind auditiert und haben die Standardfelde
 | name | String(160) | | | Anzeigewert |
 | type | Reference → `x_894404_mygraph_node_type` | ja | | cascade: **restrict** (Typ nicht löschbar, solange benutzt) |
 | description | String(1000) | | | |
-| url | URL(1024) | | | |
-| table | URL(1024) | | | Feld heißt `table`, ist aber ein URL-Feld |
 | tags | List → `label` | | | kommaseparierte sys_ids aus Tabelle `label` |
 
 Index: `type`.
