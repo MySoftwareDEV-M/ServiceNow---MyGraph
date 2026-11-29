@@ -68,6 +68,7 @@ Alle Tabellen haben `display = name`, sind auditiert und haben die Standardfelde
 | source_table | Table Name | | | Tabelle des Originals (über `MyGraphAPI`) |
 | source_id | String(32) | | | sys_id des Originals (über `MyGraphAPI`) |
 | last_synced | Date/Time | | | Start des letzten Sync-Laufs, der den Record berührt hat |
+| sync_run | String(32) | | | ID des letzten Sync-Laufs; entscheidet beim Aufräumen |
 
 Indizes: `type`, (`provider`, `source_table`, `source_id`).
 
@@ -85,6 +86,7 @@ Indizes: `type`, (`provider`, `source_table`, `source_id`).
 | source_table | Table Name | | | Tabelle des Originals (über `MyGraphAPI`) |
 | source_id | String(32) | | | sys_id des Originals (über `MyGraphAPI`) |
 | last_synced | Date/Time | | | Start des letzten Sync-Laufs, der den Record berührt hat |
+| sync_run | String(32) | | | ID des letzten Sync-Laufs; entscheidet beim Aufräumen |
 
 Indizes: (`node`, `order`), `type`, (`provider`, `source_table`, `source_id`).
 
@@ -104,6 +106,7 @@ Indizes: (`node`, `order`), `type`, (`provider`, `source_table`, `source_id`).
 | source_table | Table Name | | | Tabelle des Originals (über `MyGraphAPI`) |
 | source_id | String(32) | | | sys_id des Originals (über `MyGraphAPI`) |
 | last_synced | Date/Time | | | Start des letzten Sync-Laufs, der den Record berührt hat |
+| sync_run | String(32) | | | ID des letzten Sync-Laufs; entscheidet beim Aufräumen |
 
 Die Regel „Entry gehört zum Node" ist nur als Reference-Qualifier (UI) umgesetzt, **nicht serverseitig** – ein Import-Skript muss sie selbst einhalten.
 

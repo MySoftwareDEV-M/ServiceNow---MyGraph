@@ -28,14 +28,15 @@ Neu auf `x_894404_mygraph_node`, `x_894404_mygraph_node_entry`, `x_894404_mygrap
 | `provider` | String(100) | Kennung der erzeugenden Erweiterung (deren Scope, z. B. `x_894404_mgtables`). **Leer = manuell angelegt.** |
 | `source_table` | Table Name | Tabelle des Originals, z. B. `sys_db_object`, `sys_dictionary`, `incident` |
 | `source_id` | String(32) | sys_id des Originals |
-| `last_synced` | Date/Time | Zeitpunkt des letzten Sync-Laufs, der den Record berührt hat |
+| `last_synced` | Date/Time | Startzeit des letzten Sync-Laufs, der den Record berührt hat (Information) |
+| `sync_run` | String(32) | ID des letzten Sync-Laufs, der den Record berührt hat; entscheidet beim Aufräumen |
 
 Fachlicher Schlüssel: `provider` + `source_table` + `source_id`, pro Provider höchstens ein Record je Original. Der Datenbank-Index darauf ist **nicht unique** (manuelle Records haben leere Werte); die Eindeutigkeit stellt `MyGraphAPI` sicher. Die Felder sind im Formular schreibgeschützt.
 
 **Verwendung:**
 
 - **Upsert:** Suche über den fachlichen Schlüssel, dann aktualisieren oder anlegen, keine Duplikate.
-- **Aufräumen:** Records des Providers mit `last_synced` älter als der aktuelle Lauf werden gelöscht.
+- **Aufräumen:** Records des Providers, deren `sync_run` nicht die ID des aktuellen Laufs ist, werden gelöscht. Die Lauf-ID statt der Zeit entscheidet, weil `last_synced` nur sekundengenau ist.
 - **Navigation:** Das Details-Panel bietet generisch „Original öffnen“ (`/<source_table>.do?sys_id=<source_id>`).
 - **Deinstallation:** Alle Records mit `provider = <scope>` lassen sich gezielt entfernen.
 
@@ -116,7 +117,7 @@ var result = run.finish({ removeStale: true });
 // → { created: 12, updated: 40, unchanged: 300, removed: 3 }
 ```
 
-- Jedes Upsert im Lauf setzt `last_synced` auf den Startzeitpunkt des Laufs.
+- Jedes Upsert im Lauf setzt `sync_run` auf die ID des Laufs (GUID) und `last_synced` auf dessen Startzeit.
 - `finish({ removeStale: true })` löscht alle Records des Providers, die im Lauf nicht berührt wurden, in der Reihenfolge Links, Entries, Nodes.
 - **Nur voller Sync:** Eine Erweiterung liefert bei jedem Lauf ihren gesamten Umfang. Was nicht geliefert wird, wird entfernt, auch wenn sich nur die Eingrenzung der Erweiterung geändert hat.
 - Große Läufe gehören in einen Hintergrundjob der Erweiterung (Scheduled Job / „Jetzt synchronisieren“).

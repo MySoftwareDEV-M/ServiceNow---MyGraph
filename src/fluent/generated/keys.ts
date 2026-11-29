@@ -521,6 +521,15 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_documentation'
+                        id: '14102ce1a9db49c8a588d00b725dcfc1'
+                        key: {
+                            name: 'x_894404_mygraph_node_entry'
+                            element: 'sync_run'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_choice'
                         id: '142248a3c23a4ba29d6105e83bdfd830'
                         key: {
@@ -1768,6 +1777,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: '5858ed158bb747e38a18c1eb8a8a9cdb'
+                        key: {
+                            name: 'x_894404_mygraph_node_entry'
+                            element: 'sync_run'
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: '58d2d0bd34f44d20876a7dea068bb9a1'
                         key: {
@@ -2430,6 +2447,15 @@ declare global {
                         key: {
                             logical_table_name: 'x_894404_mygraph_entry_type'
                             col_name_string: 'name'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '70e0c9df50354302b1d277fa38d388dc'
+                        key: {
+                            name: 'x_894404_mygraph_link'
+                            element: 'sync_run'
+                            language: 'en'
                         }
                     },
                     {
@@ -3457,6 +3483,15 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_documentation'
+                        id: '9d485bf7883d4eb0b58cac291c3c500c'
+                        key: {
+                            name: 'x_894404_mygraph_node'
+                            element: 'sync_run'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: '9e0cd6313a65487fb41684a5d5f33391'
                         key: {
@@ -3946,6 +3981,14 @@ declare global {
                             }
                             element: '.split'
                             position: '8'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: 'b2f30e23d991469aa5daf40b23684e52'
+                        key: {
+                            name: 'x_894404_mygraph_node'
+                            element: 'sync_run'
                         }
                     },
                     {
@@ -5323,6 +5366,14 @@ declare global {
                             }
                             element: 'key'
                             position: '8'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: 'f8762f12288945d5bb98eacdeebcdbb5'
+                        key: {
+                            name: 'x_894404_mygraph_link'
+                            element: 'sync_run'
                         }
                     },
                     {

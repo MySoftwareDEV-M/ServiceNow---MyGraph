@@ -101,6 +101,12 @@ export const x_894404_mygraph_node_entry = Table({
             hint: 'Start of the last MyGraphAPI sync run that touched this record.',
             readOnly: true,
         }),
+        sync_run: StringColumn({
+            label: 'Sync run',
+            hint: 'ID of the last MyGraphAPI sync run that touched this record.',
+            maxLength: 32,
+            readOnly: true,
+        }),
     },
     createAccessControls: true,
 })

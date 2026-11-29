@@ -183,14 +183,18 @@ MyGraphAPI.prototype = {
 
     /**
      * Starts a sync run. Every upsert until finish() marks its record with
-     * the start time of the run. finish({ removeStale: true }) then removes
-     * all records of this provider that the run did not touch.
+     * the ID of the run (sync_run) and its start time (last_synced).
+     * finish({ removeStale: true }) then removes all records of this provider
+     * that carry a different run ID, i.e. that the run did not touch.
+     * The run ID — not the time — decides, so two runs within the same
+     * second are told apart correctly.
      */
     beginSync: function () {
         if (this._run) {
             this._fail('beginSync: a sync run is already active for this instance')
         }
         var run = {
+            id: gs.generateGUID(),
             stamp: new GlideDateTime().getValue(),
             created: 0,
             updated: 0,
@@ -200,6 +204,7 @@ MyGraphAPI.prototype = {
         this._run = run
         var api = this
         return {
+            id: run.id,
             stamp: run.stamp,
             finish: function (options) {
                 return api._finishSync(run, options)
@@ -218,7 +223,7 @@ MyGraphAPI.prototype = {
         var removed = 0
         if (options && options.removeStale) {
             var stale = function (gr) {
-                return gr.getValue('last_synced') != run.stamp
+                return gr.getValue('sync_run') != run.id
             }
             // Links first, then entries, then nodes: cascades only reach records
             // that are not owned by this provider (manual additions).
@@ -382,6 +387,7 @@ MyGraphAPI.prototype = {
         changed = exists && changed
         var run = this._run
         if (run) {
+            gr.setValue('sync_run', run.id)
             gr.setValue('last_synced', run.stamp)
         }
         var id
