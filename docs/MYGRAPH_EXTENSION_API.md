@@ -3,6 +3,7 @@
 Status: **implementiert** (API-Version 1.0), einschließlich der Reduktion auf Leserechte (Abschnitt 5).
 Code: `src/fluent/extension-api/` (`MyGraphAPI.server.js`, `MyGraphTypeRules.server.js`, Rolle, Business Rules).
 Bezieht sich auf das Datenmodell in [`MYGRAPH_SCHEMA.md`](MYGRAPH_SCHEMA.md).
+Schnittstellenbeschreibung für Erweiterungen: [`MYGRAPH_API_REFERENCE.md`](MYGRAPH_API_REFERENCE.md). Dieses Dokument beschreibt Konzept und Design der Basis.
 
 ## 1. Zielbild
 
