@@ -3,9 +3,9 @@ import { DateTimeColumn, ListColumn, ReferenceColumn, StringColumn, Table, Table
 export const x_894404_mygraph_link = Table({
     actions: {
         read: true,
-        update: true,
-        delete: true,
-        create: true,
+        update: false,
+        delete: false,
+        create: false,
     },
     allowClientScripts: false,
     allowConfiguration: false,

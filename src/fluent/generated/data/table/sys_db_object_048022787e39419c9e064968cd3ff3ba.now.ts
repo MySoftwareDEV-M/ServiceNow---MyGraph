@@ -3,9 +3,9 @@ import { ChoiceColumn, StringColumn, Table } from '@servicenow/sdk/core'
 export const x_894404_mygraph_link_type = Table({
     actions: {
         read: true,
-        update: true,
-        delete: true,
-        create: true,
+        update: false,
+        delete: false,
+        create: false,
     },
     allowClientScripts: false,
     allowConfiguration: false,

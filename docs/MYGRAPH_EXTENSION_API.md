@@ -1,6 +1,6 @@
 # MyGraph – Erweiterungskonzept & öffentliche API
 
-Status: **implementiert** (API-Version 1.0), außer der Reduktion auf Leserechte (Abschnitt 5, folgt nach Umstellung bestehender Importe).
+Status: **implementiert** (API-Version 1.0), einschließlich der Reduktion auf Leserechte (Abschnitt 5).
 Code: `src/fluent/extension-api/` (`MyGraphAPI.server.js`, `MyGraphTypeRules.server.js`, Rolle, Business Rules).
 Bezieht sich auf das Datenmodell in [`MYGRAPH_SCHEMA.md`](MYGRAPH_SCHEMA.md).
 
@@ -151,7 +151,7 @@ Schreibzugriffe aus anderen Scopes laufen ausschließlich über `MyGraphAPI`. Di
 - **API-Aufruf:** `MyGraphAPI` ist „Accessible from: All application scopes“. Je nach Runtime-Access-Tracking der Instanz benötigt die Erweiterung ein Cross-Scope-Privileg zum Ausführen des Script Includes.
 - **Rollenprüfung in der API:** GlideRecord im Script Include wertet keine Tabellen-ACLs aus. Der Konstruktor prüft deshalb `gs.hasRole('x_894404_mygraph.integration')` und wirft sonst eine Exception. Admins bestehen die Prüfung immer.
 - **Unverändert:** Benutzer-ACLs (UI) und Web-Service-Zugriff (`allowWebServiceAccess`) werden separat geregelt.
-- **Umstellungsreihenfolge:** Schreibrechte erst entfernen, wenn die API verfügbar ist und bestehende Importe darauf umgestellt sind. Dabei wird der Abschnitt „Wichtig für eine zweite App“ in `MYGRAPH_SCHEMA.md` angepasst.
+- **Umgesetzt:** Es gab keine bestehenden Importe; die Schreibrechte wurden direkt nach Einführung der API entfernt.
 
 ## 6. Manuelle Ergänzungen
 

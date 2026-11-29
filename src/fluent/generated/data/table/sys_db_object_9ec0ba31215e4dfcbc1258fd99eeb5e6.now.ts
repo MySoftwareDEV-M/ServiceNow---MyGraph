@@ -3,9 +3,9 @@ import { ConditionsColumn, FieldListColumn, JsonColumn, StringColumn, Table } fr
 export const x_894404_mygraph_graph = Table({
     actions: {
         read: true,
-        update: true,
-        delete: true,
-        create: true,
+        update: false,
+        delete: false,
+        create: false,
     },
     allowClientScripts: false,
     allowConfiguration: false,
