@@ -129,10 +129,10 @@ Ein Graph zeigt alle Nodes, die `filter_nodes` erfüllen (kein expliziter Node-B
 
 ## Wichtig für eine zweite App (anderer Scope)
 
-**Empfohlen:** Befüllen über die öffentliche API `x_894404_mygraph.MyGraphAPI` (Rolle `x_894404_mygraph.integration`), siehe [`MYGRAPH_EXTENSION_API.md`](MYGRAPH_EXTENSION_API.md). Sie übernimmt Idempotenz, Herkunft, Aufräumen und die Prüfung „Entry gehört zum Node“. Andere Scopes dürfen die Tabellen nur noch lesen; Schreiben geht ausschließlich über die API.
+**Empfohlen:** Befüllen über die öffentliche API `x_894404_mygraph.MyGraphAPI` (Rolle `x_894404_mygraph.integration`), siehe [`MYGRAPH_API_REFERENCE.md`](MYGRAPH_API_REFERENCE.md). Sie übernimmt Idempotenz, Herkunft, Aufräumen und die Prüfung „Entry gehört zum Node“. Andere Scopes dürfen die Tabellen nur noch lesen; Schreiben geht ausschließlich über die API.
 
 1. **Application Access:** Alle MyGraph-Tabellen erlauben anderen Scopes nur **Lesen** (`actions: { read: true, create: false, update: false, delete: false }`). Schreiben: über `MyGraphAPI`.
 2. **Cross-Scope-Privilegien:** Die befüllende App braucht ggf. ein Privileg zum Ausführen von `x_894404_mygraph.MyGraphAPI` und, wenn sie direkt liest, Lese-Privilegien für die MyGraph-Tabellen.
-3. **ACLs:** Die Tabellen wurden mit `createAccessControls: true` angelegt; der ausführende Benutzer braucht die dazugehörige Rolle (bzw. admin).
+3. **Rollen/ACLs:** Für die API braucht der ausführende Benutzer die Rolle `x_894404_mygraph.integration` (bzw. admin). Wer die Tabellen direkt liest, unterliegt deren ACLs (angelegt mit `createAccessControls: true`) und braucht die dazugehörige Rolle.
 4. **Idempotenz:** Typen über `provider` + `key` suchen statt blind anlegen (manuelle Typen: `provider` leer, `key` = `name`). Nodes/Entries/Links haben den fachlichen Schlüssel `provider` + `source_table` + `source_id`.
 5. **Löschverhalten:** Node löschen → seine Entries und alle Links mit diesem Node als source/target werden mitgelöscht; Entry löschen → `source_entry`/`target_entry` in Links wird geleert. Typen können nicht gelöscht werden, solange sie referenziert sind.
