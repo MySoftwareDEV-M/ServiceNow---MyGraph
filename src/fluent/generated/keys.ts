@@ -475,6 +475,7 @@ declare global {
                     {
                         table: 'sys_dictionary'
                         id: '19c310288a614690988f1f909cc4d683'
+                        deleted: true
                         key: {
                             name: 'x_894404_mygraph_node'
                             element: 'table'
@@ -1432,6 +1433,7 @@ declare global {
                     {
                         table: 'sys_dictionary'
                         id: '61cbd21b89c14465a12ac332b6351e2c'
+                        deleted: true
                         key: {
                             name: 'x_894404_mygraph_node'
                             element: 'url'
@@ -3360,6 +3362,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: 'cc6c1415937497507f30f889dd03d606'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '477bd5693e93421dbbdcf88dd5011d77'
@@ -3567,6 +3570,7 @@ declare global {
                     {
                         table: 'sys_documentation'
                         id: 'd815d61e0fde4f5f9dfaa17db622f5fa'
+                        deleted: true
                         key: {
                             name: 'x_894404_mygraph_node'
                             element: 'url'
@@ -4112,6 +4116,7 @@ declare global {
                     {
                         table: 'sys_documentation'
                         id: 'fbbb90db280e4482909384e7732d345d'
+                        deleted: true
                         key: {
                             name: 'x_894404_mygraph_node'
                             element: 'table'
